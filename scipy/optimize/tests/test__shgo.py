@@ -10,7 +10,8 @@ import pytest
 from scipy._lib._testutils import IS_WASM
 from pytest import raises as assert_raises, warns
 from scipy.optimize import (shgo, Bounds, minimize_scalar, minimize, rosen,
-                            rosen_der, rosen_hess, NonlinearConstraint, OptimizeWarning)
+                            rosen_der, rosen_hess, NonlinearConstraint,
+                            LinearConstraint, OptimizeWarning)
 from scipy.optimize._constraints import new_constraint_to_old
 from scipy.optimize._shgo import SHGO
 from scipy.optimize.tests.test_minimize_constrained import MaratosTestArgs
@@ -1067,6 +1068,21 @@ class TestShgoFailures:
                    sampling_method='sobol')
 
         np.testing.assert_equal(False, res.success)
+
+    def test_5_1_3_subspace_below_triangulation_threshold(self):
+        """Feasible Sobol samples below the triangulation threshold must
+        still be evaluated when infty_constraints is False (gh-26977)"""
+        def f(x):
+            return (x[0] - 0.25) ** 2 + (x[1] - 0.15) ** 2
+
+        cons = LinearConstraint([1, 1], -np.inf, 0.2)
+        options = {'infty_constraints': False}
+        res = shgo(f, [(0, 1), (0, 1)], constraints=cons, options=options,
+                   sampling_method='sobol')
+
+        np.testing.assert_equal(True, res.success)
+        assert_allclose(res.x, [0.15, 0.05], atol=1e-8)
+        assert_allclose(res.fun, 0.02, atol=1e-12)
 
     def test_5_2_infeasible_simplicial(self):
         """Ensures the algorithm terminates on infeasible problems

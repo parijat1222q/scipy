@@ -1124,6 +1124,13 @@ class SHGO:
         else:
             if self.C.shape[0] > self.dim + 1:  # Ensure a simplex can be built
                 self.delaunay_triangulation(n_prc=self.n_prc)
+            elif self.C.shape[0] > 0 and not self.infty_cons_sampl:
+                # Too few feasible sampling points to build a
+                # triangulation: keep them in the complex so that they
+                # are still evaluated and remain candidates for the
+                # best sampled point.
+                for x_C in self.C:
+                    self.HC.V[tuple(x_C)]
             self.n_prc = self.C.shape[0]
 
         if self.disp:

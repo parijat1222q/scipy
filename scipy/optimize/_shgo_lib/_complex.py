@@ -1060,6 +1060,13 @@ class Complex:
         simplices : list
             Simplices
         """
+        # Drop adjacency left over from a superseded triangulation: the
+        # current mesh alone determines which vertices are neighbours.
+        # Keeping stale edges can hide graph-local minima between
+        # iterations.
+        for v in self.V:
+            for vn in tuple(v.nn):
+                v.disconnect(vn)
         if self.dim > 1:
             for s in simplices:
                 edges = itertools.combinations(s, self.dim)

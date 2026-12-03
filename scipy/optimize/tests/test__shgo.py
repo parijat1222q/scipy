@@ -994,6 +994,26 @@ class TestShgoArguments:
         assert_allclose(res.fun, ref.fun)
         assert_allclose(res.x, ref.x)
 
+    def test_22_split_sampling_iterations(self):
+        """Supplying the same sampling points over two iterations must find
+        the same minimum as one iteration (gh-26959)."""
+
+        def objective(x):
+            t = x[0]
+            return min(10 * t**2, 200 * (t - 0.9)**2 - 1)
+
+        def sample(n, dim):
+            return np.array([[0.0], [1.0], [0.4], [0.6]])[:n].copy()
+
+        options = {'minimize_every_iter': False}
+        res_one = shgo(objective, [(0, 1)], n=4, iters=1,
+                       sampling_method=sample, options=options)
+        res_two = shgo(objective, [(0, 1)], n=2, iters=2,
+                       sampling_method=sample, options=options)
+        assert res_one.success and res_two.success
+        assert_allclose(res_two.fun, res_one.fun, atol=1e-8)
+        assert_allclose(res_two.x, res_one.x, atol=1e-8)
+
 
 # Failure test functions
 class TestShgoFailures:

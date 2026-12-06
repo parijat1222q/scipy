@@ -2647,6 +2647,32 @@ def test_correlation_lags(mode, behind, input_size, xp):
 
 
 @make_xp_test_case(correlation_lags)
+@pytest.mark.parametrize("method", ["direct", "fft"])
+@pytest.mark.parametrize("in1_len", [3, 4, 5])
+@pytest.mark.parametrize("in2_len", [2, 3, 4, 5])
+def test_correlation_lags_same_alignment(method, in1_len, in2_len, xp):
+    # The 'same' lag window must line up with the window `correlate`
+    # returns, for every input length parity (gh-27023).
+    if in2_len > in1_len:
+        # the zero-lag position can fall outside the 'same' window
+        pytest.skip("zero lag not guaranteed inside the window")
+    in1 = np.zeros(in1_len)
+    in2 = np.zeros(in2_len)
+    in1[0] = 1.0
+    in2[0] = 1.0
+    correlation = correlate(in1, in2, mode="same", method=method)
+    lags = correlation_lags(in1_len, in2_len, mode="same")
+    assert lags.shape == correlation.shape
+    # Aligned impulses must peak at zero lag.
+    xp_assert_equal(xp.asarray(lags[np.argmax(correlation)]), xp.asarray(0))
+    # The 'same' lags must be the matching window of the 'full' lags.
+    full_lags = correlation_lags(in1_len, in2_len, mode="full")
+    start = (in2_len - 1) // 2
+    xp_assert_equal(xp.asarray(lags),
+                    xp.asarray(full_lags[start:start + in1_len]))
+
+
+@make_xp_test_case(correlation_lags)
 def test_correlation_lags_invalid_mode(xp):
     with pytest.raises(ValueError, match="Mode asdfgh is invalid"):
         correlation_lags(100, 100, mode="asdfgh")
